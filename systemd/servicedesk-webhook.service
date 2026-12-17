@@ -1,0 +1,23 @@
+[Unit]
+Description=ServiceDesk Alertmanager Webhook & Mobile Push Receiver
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=servicedesk
+Group=servicedesk
+WorkingDirectory=/opt/servicedesk
+Environment="NTFY_URL=https://ntfy.sh/servicedesk-uo288336-alerts"
+ExecStart=/usr/bin/python3 /opt/servicedesk/monitoring/webhook_receiver.py
+Restart=always
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log
+
+[Install]
+WantedBy=multi-user.target

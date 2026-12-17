@@ -1,0 +1,24 @@
+======================================================================
+1. SIMULACRO DE BACKUP, DESASTRE Y RTO DE EXTREMO A EXTREMO
+======================================================================
+--> Paso 1: Creando incidencia testigo vía HTTPS...
+{"id":38,"title":"INCIDENCIA TESTIGO PRE-BACKUP (CONTROL INTEGRIDAD)","description":"Prueba de continuidad y RTO","priority":"Critica","status":"Abierta","created_at":"2026-12-17T21:38:17.233240Z","updated_at":"2026-12-17T21:38:17.233240Z","comments_count":0,"comments":[]}
+--> Paso 2: Ejecutando backup.sh como usuario servicedesk...
+[2026-12-17 21:38:17] INICIO: Ejecutando volcado consistente de la base de datos 'servicedesk'...
+[2026-12-17 21:38:17] ÉXITO: Copia generada en /var/backups/servicedesk/servicedesk_20261217_213817.dump (Tamaño: 24K)
+[2026-12-17 21:38:17] VERIFICACIÓN OK: pg_restore --list válido | SHA256=43a55766fb157afff238eb577f08e6c0ebe67c8d50b52c6fda8c69261a2626e4
+[2026-12-17 21:38:17] ROTACIÓN: Purgando copias anteriores a 7 días...
+find: Failed to restore initial working directory: /home/uo288336: Permission denied
+[2026-12-17 21:38:17] FIN: Proceso de copia de seguridad completado y verificado.
+-rw-r--r-- 1 servicedesk servicedesk 22K Dec 17 21:38 /var/backups/servicedesk/servicedesk_20261217_213817.dump
+-rw-r--r-- 1 servicedesk servicedesk  99 Dec 17 21:38 /var/backups/servicedesk/servicedesk_20261217_213817.dump.sha256
+--> Paso 3: Simulando desastre (TRUNCATE comments, incidents)...
+TRUNCATE TABLE
+--> Paso 4: Midiendo RTO de extremo a extremo...
+  Incidencias visibles tras desastre: 0
+[2026-12-17 21:38:18] INTEGRIDAD OK: Checksum SHA-256 verificado para /var/backups/servicedesk/servicedesk_20261217_213817.dump
+[2026-12-17 21:38:18] INICIO: Restaurando 'servicedesk' desde /var/backups/servicedesk/servicedesk_20261217_213817.dump...
+[2026-12-17 21:38:18] FIN: Restauración completada.
+[2026-12-17 21:38:18] TIEMPO pg_restore MEDIDO: 0.536 segundos (536 ms)
+  Verificación post-restauración: /health HTTP 200, incidencias=9
+  RTO TOTAL EXTREMO A EXTREMO: 0.922 segundos (922 ms)

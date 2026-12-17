@@ -1,0 +1,81 @@
+# /etc/prometheus/alert_rules.yml
+# Reglas de alerta para la plataforma ServiceDesk
+groups:
+  - name: servicedesk_alerts
+    rules:
+      # Alerta 1: Servicio API caído
+      - alert: ServiceDeskAPIDown
+        expr: up{job="servicedesk-api"} == 0
+        for: 20s
+        labels:
+          severity: critical
+          service: servicedesk-api
+        annotations:
+          summary: "El servicio ServiceDesk API no responde"
+          description: "La API REST en el puerto 8000 se encuentra inactiva o inalcanzable desde hace más de 20 segundos."
+
+      # Alerta 2: Fallo en base de datos PostgreSQL
+      - alert: DatabaseDown
+        expr: servicedesk_db_connected == 0
+        for: 15s
+        labels:
+          severity: critical
+          service: postgresql
+        annotations:
+          summary: "Fallo de conexión con la base de datos PostgreSQL"
+          description: "La API ServiceDesk reporta pérdida de conectividad con la base de datos servicedesk."
+
+      # Alerta 3: Uso excesivo de CPU (> 80%)
+      - alert: HighCPUUsage
+        expr: (100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)) > 80
+        for: 30s
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "Uso de CPU elevado (> 80%)"
+          description: "El uso medio de CPU en el nodo ha superado el 80% durante más de 30 segundos (valor actual: {{ $value | printf \"%.2f\" }}%)."
+
+      # Alerta 4: Tasa alta de errores HTTP (> 5% errores 5xx)
+      - alert: HighErrorRate
+        expr: (sum(rate(servicedesk_http_requests_total{status=~"5.."}[1m])) / sum(rate(servicedesk_http_requests_total[1m]))) * 100 > 5
+        for: 20s
+        labels:
+          severity: critical
+          service: servicedesk-api
+        annotations:
+          summary: "Tasa de errores HTTP 5xx superior al 5%"
+          description: "La proporción de peticiones con error de servidor (5xx) supera el umbral del 5% (valor actual: {{ $value | printf \"%.2f\" }}%)."
+
+      # Alerta 5: Espacio en disco insuficiente (< 15% libre)
+      - alert: DiskSpaceLow
+        expr: ((node_filesystem_avail_bytes{mountpoint="/"} * 100) / node_filesystem_size_bytes{mountpoint="/"}) < 15
+        for: 30s
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "Espacio libre en disco raíz por debajo del 15%"
+          description: "El espacio libre en la partición raíz / es inferior al 15% (espacio disponible: {{ $value | printf \"%.2f\" }}%)."
+
+      # Alerta 6 (Mejora Blackbox): Sonda HTTPS externa/perimetral caída
+      - alert: HTTPSProbeFailed
+        expr: probe_success{job="blackbox-https"} == 0
+        for: 20s
+        labels:
+          severity: critical
+          service: nginx-https
+        annotations:
+          summary: "Fallo en sonda HTTPS ({{ $labels.instance }})"
+          description: "La sonda sintética Blackbox sobre {{ $labels.instance }} ha fallado durante más de 20 segundos."
+
+      # Alerta 7 (Mejora Blackbox): Certificado TLS próximo a caducar (< 30 días)
+      - alert: SSLCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400 < 30
+        for: 1m
+        labels:
+          severity: warning
+          service: tls
+        annotations:
+          summary: "Certificado TLS próximo a caducar"
+          description: "Al certificado TLS de {{ $labels.instance }} le quedan menos de 30 días ({{ $value | printf \"%.1f\" }} días)."

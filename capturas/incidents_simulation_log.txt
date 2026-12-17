@@ -1,0 +1,244 @@
+======================================================================
+SIMULACIÓN DE LOS 4 INCIDENTES OPERATIVOS (MTTD, MTTR, FIRING/RESOLVED)
+Fecha: 2026-12-17 21:41:35 UTC
+======================================================================
+
+=== INCIDENTE 1: API CAÍDA (ServiceDeskAPIDown) ===
+[T0=21:41:35] Ejecutando: systemctl stop servicedesk-api
+--- Respuesta Nginx ante API caída ---
+HTTP/1.1 502 Bad Gateway
+
+Server: nginx/1.28.3 (Ubuntu)
+
+Date: Thu, 17 Dec 2026 21:41:43 GMT
+
+Content-Type: text/html
+
+Content-Length: 166
+
+Connection: keep-alive
+
+X-Frame-Options: SAMEORIGIN
+
+X-Content-Type-Options: nosniff
+
+--- Logs Nginx error ---
+2026/12/17 21:37:47 [error] 6228#6228: *42 access forbidden by rule, client: 10.0.2.15, server: _, request: "GET /metrics HTTP/1.1", host: "10.0.2.15"
+2026/12/17 21:41:39 [error] 6229#6229: *5270 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /health HTTP/1.1", upstream: "http://127.0.0.1:8000/health", host: "127.0.0.1"
+2026/12/17 21:41:43 [error] 6229#6229: *5273 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/incidents HTTP/1.1", upstream: "http://127.0.0.1:8000/api/incidents", host: "127.0.0.1"
+[T_DETECT=21:41:58] Alerta ServiceDeskAPIDown en estado FIRING (MTTD=23s)
+{
+    "status": "success",
+    "data": {
+        "alerts": [
+            {
+                "labels": {
+                    "alertname": "ServiceDeskAPIDown",
+                    "application": "servicedesk",
+                    "environment": "production",
+                    "instance": "localhost:8000",
+                    "job": "servicedesk-api",
+                    "service": "servicedesk-api",
+                    "severity": "critical"
+                },
+                "annotations": {
+                    "description": "La API REST en el puerto 8000 se encuentra inactiva o inalcanzable desde hace m\u00e1s de 20 segundos.",
+                    "summary": "El servicio ServiceDesk API no responde"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-17T21:41:37.768070607Z",
+                "value": "0e+00"
+            },
+            {
+                "labels": {
+                    "alertname": "HTTPSProbeFailed",
+                    "instance": "https://127.0.0.1/health",
+                    "job": "blackbox-https",
+                    "service": "nginx-https",
+                    "severity": "critical"
+                },
+                "annotations": {
+                    "description": "La sonda sint\u00e9tica Blackbox sobre https://127.0.0.1/health ha fallado durante m\u00e1s de 20 segundos.",
+                    "summary": "Fallo en sonda HTTPS (https://127.0.0.1/health)"
+                },
+                "state": "pending",
+                "activeAt": "2026-12-17T21:41:42.768070607Z",
+                "value": "0e+00"
+            }
+        ]
+    }
+}
+--- Recuperando: systemctl start servicedesk-api ---
+[T_RESOLVE=21:42:13] Servicio recuperado y alerta RESOLVED (MTTR=38s)
+--- Notificaciones registradas en /var/log/servicedesk_alerts.log ---
+2026-12-17 21:42:02,850 [INFO] NOTIFICACION ALERTMANAGER: [FIRING] ServiceDeskAPIDown | SEVERIDAD=CRITICAL | SERVICIO=servicedesk-api | RESUMEN='El servicio ServiceDesk API no responde' | DETALLES='La API REST en el puerto 8000 se encuentra inactiva o inalcanzable desde hace más de 20 segundos.'
+2026-12-17 21:42:03,488 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[FIRING] ServiceDeskAPIDown (CRITICAL)]
+2026-12-17 21:42:08,181 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[FIRING] HTTPSProbeFailed (CRITICAL)]
+2026-12-17 21:42:12,802 [INFO] NOTIFICACION ALERTMANAGER: [RESOLVED] ServiceDeskAPIDown | SEVERIDAD=CRITICAL | SERVICIO=servicedesk-api | RESUMEN='El servicio ServiceDesk API no responde' | DETALLES='La API REST en el puerto 8000 se encuentra inactiva o inalcanzable desde hace más de 20 segundos.'
+2026-12-17 21:42:13,136 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[RESOLVED] ServiceDeskAPIDown (CRITICAL)]
+
+=== INCIDENTE 2: BASE DE DATOS PARADA (DatabaseDown) ===
+[T0=21:42:13] Ejecutando: systemctl stop postgresql
+--- Lo que observa el usuario (GET /api/incidents) ---
+HTTP/1.1 500 Internal Server Error
+
+Server: nginx/1.28.3 (Ubuntu)
+
+Date: Thu, 17 Dec 2026 21:42:15 GMT
+
+Content-Type: application/json
+
+Content-Length: 57
+
+Connection: keep-alive
+
+X-Frame-Options: SAMEORIGIN
+
+X-Content-Type-Options: nosniff
+
+--- Estado /health (HTTP 503 esperado) ---
+HTTP/1.1 503 Service Unavailable
+
+Server: nginx/1.28.3 (Ubuntu)
+
+Date: Thu, 17 Dec 2026 21:42:16 GMT
+
+Content-Type: application/json
+
+Content-Length: 200
+
+Connection: keep-alive
+
+X-Frame-Options: SAMEORIGIN
+
+X-Content-Type-Options: nosniff
+
+X-XSS-Protection: 1; mode=block
+
+Referrer-Policy: strict-origin-when-cross-origin
+
+--- Métrica servicedesk_db_connected ---
+servicedesk_db_connected 0.0
+--- Logs API (journald) ---
+dic 17 21:42:16 is-uo288336 servicedesk-api[14336]:         Is the server running on that host and accepting TCP/IP connections?
+dic 17 21:42:16 is-uo288336 servicedesk-api[14336]: INFO:     127.0.0.1:49500 - "GET /metrics HTTP/1.1" 200 OK
+dic 17 21:42:19 is-uo288336 servicedesk-api[14337]: 2026-12-17 21:42:19,332 [ERROR] root: Fallo de conectividad con PostgreSQL: connection to server at "127.0.0.1", port 5432 failed: Connection refused
+dic 17 21:42:19 is-uo288336 servicedesk-api[14337]:         Is the server running on that host and accepting TCP/IP connections?
+dic 17 21:42:19 is-uo288336 servicedesk-api[14337]: INFO:     127.0.0.1:0 - "GET /health HTTP/1.0" 503 Service Unavailable
+--- Logs PostgreSQL ---
+2026-12-17 21:42:14.147 UTC [5999] LOG:  background worker "logical replication launcher" (PID 6008) exited with exit code 1
+2026-12-17 21:42:14.149 UTC [6003] LOG:  shutting down
+2026-12-17 21:42:14.163 UTC [6003] LOG:  checkpoint starting: shutdown immediate
+2026-12-17 21:42:14.217 UTC [6003] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.068 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=291 kB; lsn=0/1D20C70, redo lsn=0/1D20C70
+2026-12-17 21:42:14.296 UTC [5999] LOG:  database system is shut down
+[T_DETECT=21:42:33] Alerta DatabaseDown en estado FIRING (MTTD=20s)
+{
+    "status": "success",
+    "data": {
+        "alerts": [
+            {
+                "labels": {
+                    "alertname": "DatabaseDown",
+                    "application": "servicedesk",
+                    "environment": "production",
+                    "instance": "localhost:8000",
+                    "job": "servicedesk-api",
+                    "service": "postgresql",
+                    "severity": "critical"
+                },
+                "annotations": {
+                    "description": "La API ServiceDesk reporta p\u00e9rdida de conectividad con la base de datos servicedesk.",
+                    "summary": "Fallo de conexi\u00f3n con la base de datos PostgreSQL"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-17T21:42:17.768070607Z",
+                "value": "0e+00"
+            },
+            {
+                "labels": {
+                    "alertname": "HighErrorRate",
+                    "service": "servicedesk-api",
+                    "severity": "critical"
+                },
+                "annotations": {
+                    "description": "La proporci\u00f3n de peticiones con error de servidor (5xx) supera el umbral del 5% (valor actual: 100.00%).",
+                    "summary": "Tasa de errores HTTP 5xx superior al 5%"
+                },
+                "state": "pending",
+                "activeAt": "2026-12-17T21:42:22.768070607Z",
+                "value": "1e+02"
+            },
+            {
+                "labels": {
+                    "alertname": "HTTPSProbeFailed",
+
+=== INCIDENTE 3: CONSUMO ELEVADO DE CPU (HighCPUUsage) ===
+[T0=22:01:37] Generando saturación de CPU al 100% en los 2 núcleos virtuales (Python busy loop, nice -n 19)
+--- Estado CPU (top) ---
+--- Uso de disco raíz ---
+  Uso /: 74%
+
+EXIT=1
+
+=== INCIDENTE 3: CONSUMO ELEVADO DE CPU (HighCPUUsage) ===
+[T0=21:50:33] Lanzando 2 procesos de carga CPU (python3 busy loop)...
+--- Estado CPU (top) ---
+top - 21:54:04 up 4 min,  1 user,  load average: 38,04, 12,91, 4,79
+Tasks: 162 total,  30 running, 132 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 40,7 us, 37,0 sy,  0,0 ni,  0,0 id,  0,0 wa,  0,0 hi, 22,2 si,  0,0 st 
+MiB Mem :   2647,5 total,    456,8 free,    761,2 used,   1608,7 buff/cache     
+MiB Swap:   2048,0 total,   2048,0 free,      0,0 used.   1886,3 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+[T_DETECT=22:02:13] Alerta HighCPUUsage en estado FIRING (MTTD=36s)
+--- Notificaciones registradas en /var/log/servicedesk_alerts.log ---
+2026-12-17 22:02:13,537 [INFO] NOTIFICACION ALERTMANAGER: [FIRING] HighCPUUsage | SEVERIDAD=WARNING | SERVICIO=system | RESUMEN='Uso de CPU elevado (> 80%)' | DETALLES='El uso medio de CPU en el nodo ha superado el 80% durante más de 30 segundos (valor actual: 99.17%).'
+2026-12-17 22:02:13,977 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[FIRING] HighCPUUsage (WARNING)]
+--- Mitigando: finalizando procesos consumidores de CPU (kill -9) ---
+2026-12-17 22:02:43,539 [INFO] NOTIFICACION ALERTMANAGER: [RESOLVED] HighCPUUsage | SEVERIDAD=WARNING | SERVICIO=system | RESUMEN='Uso de CPU elevado (> 80%)' | DETALLES='El uso medio de CPU en el nodo ha superado el 80% durante más de 30 segundos (valor actual: 80.75%).'
+2026-12-17 22:02:43,952 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[RESOLVED] HighCPUUsage (WARNING)]
+[T_RESOLVE=22:02:44] CPU normalizada y alerta RESOLVED (MTTR=67s)
+
+=== INCIDENTE 4: DISCO PRÓXIMO A LLENARSE (DiskSpaceLow) ===
+[T0=22:02:12] Creando archivo temporal de 4GB (fallocate -l 4G /var/tmp/temp_disk_fill.img)...
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        25G   22G  2,1G  92% /
+[T_DETECT=22:02:48] Alerta DiskSpaceLow en estado FIRING (MTTD=36s)
+{
+    "status": "success",
+    "data": {
+        "alerts": [
+            {
+                "labels": {
+                    "alertname": "DiskSpaceLow",
+                    "device": "/dev/sda2",
+                    "environment": "production",
+                    "fstype": "ext4",
+                    "host": "is-uo288336",
+                    "instance": "localhost:9100",
+                    "job": "node",
+                    "mountpoint": "/",
+                    "service": "system",
+                    "severity": "warning"
+                },
+                "annotations": {
+                    "description": "El espacio libre en la partici\u00f3n ra\u00edz / es inferior al 15% (espacio disponible: 8.46%).",
+                    "summary": "Espacio libre en disco ra\u00edz por debajo del 15%"
+                },
+                "state": "firing",
+                "activeAt": "2026-12-17T22:02:17.768070607Z",
+                "value": "8.460422310837822e+00"
+            }
+        ]
+    }
+}
+--- Mitigando: eliminando /var/tmp/temp_disk_fill.img ---
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        25G   18G  6,1G  74% /
+[T_RESOLVE=22:03:04] Disco recuperado y alerta RESOLVED (MTTR=52s)
+--- Notificaciones registradas en /var/log/servicedesk_alerts.log ---
+2026-12-17 22:02:53,464 [INFO] NOTIFICACION ALERTMANAGER: [FIRING] DiskSpaceLow | SEVERIDAD=WARNING | SERVICIO=system | RESUMEN='Espacio libre en disco raíz por debajo del 15%' | DETALLES='El espacio libre en la partición raíz / es inferior al 15% (espacio disponible: 8.46%).'
+2026-12-17 22:02:53,802 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[FIRING] DiskSpaceLow (WARNING)]
+2026-12-17 22:03:03,462 [INFO] NOTIFICACION ALERTMANAGER: [RESOLVED] DiskSpaceLow | SEVERIDAD=WARNING | SERVICIO=system | RESUMEN='Espacio libre en disco raíz por debajo del 15%' | DETALLES='El espacio libre en la partición raíz / es inferior al 15% (espacio disponible: 8.46%).'
+2026-12-17 22:03:03,868 [INFO] NTFY PUSH OK (200) -> https://ntfy.sh/servicedesk-uo288336-alerts [[RESOLVED] DiskSpaceLow (WARNING)]
+

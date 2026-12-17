@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceDesk - Gestión de Incidencias</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container nav-container">
+            <div class="brand">
+                <span class="brand-icon">🛠️</span>
+                <h1>ServiceDesk <span class="badge-version">v1.0</span></h1>
+            </div>
+            <div class="nav-actions">
+                <a href="/docs" target="_blank" class="btn btn-secondary">Documentación API (Swagger)</a>
+                <button id="btnOpenCreateModal" class="btn btn-primary">+ Nueva Incidencia</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        <!-- Panel de Estado del Servicio -->
+        <section class="health-card">
+            <div class="health-indicator">
+                <span class="status-dot dot-online" id="healthDot"></span>
+                <span id="healthText">Comprobando estado del servicio...</span>
+            </div>
+            <div class="stats-summary" id="statsSummary">
+                <span class="stat-item">Total: <strong id="statTotal">0</strong></span>
+                <span class="stat-item">Abiertas: <strong id="statOpen" class="color-open">0</strong></span>
+                <span class="stat-item">En Progreso: <strong id="statProgress" class="color-progress">0</strong></span>
+                <span class="stat-item">Resueltas: <strong id="statResolved" class="color-resolved">0</strong></span>
+            </div>
+        </section>
+
+        <!-- Barra de Búsqueda y Filtros -->
+        <section class="toolbar">
+            <div class="filter-group">
+                <label for="filterStatus">Estado:</label>
+                <select id="filterStatus">
+                    <option value="">Todos los estados</option>
+                    <option value="Abierta">Abierta</option>
+                    <option value="En progreso">En progreso</option>
+                    <option value="Resuelta">Resuelta</option>
+                    <option value="Cerrada">Cerrada</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterPriority">Prioridad:</label>
+                <select id="filterPriority">
+                    <option value="">Todas las prioridades</option>
+                    <option value="Critica">Crítica</option>
+                    <option value="Alta">Alta</option>
+                    <option value="Media">Media</option>
+                    <option value="Baja">Baja</option>
+                </select>
+            </div>
+            <button id="btnRefresh" class="btn btn-secondary">🔄 Actualizar</button>
+        </section>
+
+        <!-- Listado de Incidencias -->
+        <section class="incidents-container">
+            <div id="loadingIndicator" class="loading">Cargando incidencias desde el servidor...</div>
+            <div id="incidentsList" class="incidents-grid"></div>
+        </section>
+    </main>
+
+    <!-- Modal para Crear Incidencia -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Registrar Nueva Incidencia</h2>
+                <button class="close-modal" id="btnCloseCreateModal">&times;</button>
+            </div>
+            <form id="createIncidentForm">
+                <div class="form-group">
+                    <label for="incTitle">Título de la incidencia *</label>
+                    <input type="text" id="incTitle" required minlength="3" placeholder="Ej: Error 500 al conectar con el servidor de correo">
+                </div>
+                <div class="form-group">
+                    <label for="incDesc">Descripción detallada *</label>
+                    <textarea id="incDesc" required minlength="5" rows="4" placeholder="Describe los síntomas observados, servicios afectados y pasos para reproducir..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="incPriority">Prioridad</label>
+                        <select id="incPriority">
+                            <option value="Baja">Baja</option>
+                            <option value="Media" selected>Media</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Critica">Crítica</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incStatus">Estado inicial</label>
+                        <select id="incStatus">
+                            <option value="Abierta" selected>Abierta</option>
+                            <option value="En progreso">En progreso</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btnCancelCreate">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear Incidencia</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Detalle y Comentarios -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <div class="detail-header-info">
+                    <span id="detailId" class="badge-id">#0</span>
+                    <h2 id="detailTitle">Detalle de la Incidencia</h2>
+                </div>
+                <button class="close-modal" id="btnCloseDetailModal">&times;</button>
+            </div>
+            <div class="detail-body">
+                <div class="detail-meta">
+                    <span id="detailPriority" class="pill-priority">Media</span>
+                    <span id="detailStatus" class="pill-status">Abierta</span>
+                    <span class="detail-date" id="detailDate">Fecha de creación</span>
+                </div>
+                <p id="detailDesc" class="detail-description"></p>
+
+                <!-- Acciones de actualización rápida de estado -->
+                <div class="status-updater">
+                    <label for="quickStatus">Cambiar estado a:</label>
+                    <select id="quickStatus">
+                        <option value="Abierta">Abierta</option>
+                        <option value="En progreso">En progreso</option>
+                        <option value="Resuelta">Resuelta</option>
+                        <option value="Cerrada">Cerrada</option>
+                    </select>
+                    <button id="btnUpdateStatus" class="btn btn-secondary">Actualizar Estado</button>
+                    <button id="btnDeleteIncident" class="btn btn-danger">Eliminar Incidencia</button>
+                </div>
+
+                <hr class="separator">
+
+                <!-- Sección de Comentarios -->
+                <div class="comments-section">
+                    <h3>Historial de Comentarios y Actuaciones (<span id="commentsCount">0</span>)</h3>
+                    <div id="commentsList" class="comments-list"></div>
+
+                    <!-- Formulario para añadir comentario -->
+                    <form id="addCommentForm" class="comment-form">
+                        <textarea id="commentText" required rows="2" placeholder="Escribe un comentario o actualización técnica sobre la incidencia..."></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm">Añadir Comentario</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container footer-content">
+            <p>ServiceDesk Platform &copy; 2026 - Ingeniería de Servicios | Alumno: Nicolás Iglesias García (uo288336)</p>
+            <p>Infraestructura desplegada: Nginx (Reverse Proxy & HTTPS) &bull; FastAPI Backend &bull; PostgreSQL Database &bull; systemd</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
